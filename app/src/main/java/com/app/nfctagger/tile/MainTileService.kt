@@ -22,7 +22,7 @@ import com.google.common.util.concurrent.ListenableFuture
 private const val RESOURCES_VERSION = "1"
 
 /**
- * Tile de estado. El servicio HCE no necesita que el Tile esté visible.
+ * Status Tile. The HCE service does not require the Tile to be visible.
  */
 class MainTileService : TileService() {
 

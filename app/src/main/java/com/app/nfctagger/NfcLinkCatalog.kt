@@ -10,7 +10,7 @@ data class NfcLink(
 )
 
 /**
- * Para añadir opciones en el futuro, agrega elementos a esta lista.
+ * Add entries to this list to make more links available in the app.
  */
 object NfcLinkCatalog {
     val options = listOf(
@@ -23,6 +23,16 @@ object NfcLinkCatalog {
             id = "google",
             name = "Google",
             url = "https://www.google.com/"
+        ),
+        NfcLink(
+            id = "whatsapp",
+            name = "WhatsApp",
+            url = "https://wa.me/12345?text=Hi"
+        ),
+        NfcLink(
+            id = "call",
+            name = "Call",
+            url = "tel:12345"
         )
     )
 
@@ -47,7 +57,7 @@ class SelectedNfcLinkStore(context: Context) {
 
     fun select(link: NfcLink) {
         require(link in NfcLinkCatalog.options) {
-            "El enlace debe pertenecer a NfcLinkCatalog.options"
+            "The link must belong to NfcLinkCatalog.options"
         }
 
         preferences.edit {

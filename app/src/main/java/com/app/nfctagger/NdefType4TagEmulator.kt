@@ -1,9 +1,9 @@
 package com.app.nfctagger
 
 /**
- * Implementa la parte ISO-DEP/NDEF de una etiqueta NFC Forum Type 4 de solo lectura.
+ * Implements the ISO-DEP/NDEF portion of a read-only NFC Forum Type 4 tag.
  *
- * La clase no depende de Android para que la secuencia APDU pueda probarse con tests JVM.
+ * This class does not depend on Android, allowing its APDU sequence to be tested on the JVM.
  */
 internal class NdefType4TagEmulator(
     ndefMessage: ByteArray
@@ -21,7 +21,7 @@ internal class NdefType4TagEmulator(
 
     init {
         require(ndefMessage.size <= MAX_NDEF_FILE_SIZE - NLEN_SIZE) {
-            "El mensaje NDEF supera el tamaño máximo de la etiqueta"
+            "The NDEF message exceeds the maximum tag size"
         }
 
         ndefFile = byteArrayOf(
@@ -217,9 +217,9 @@ internal class NdefType4TagEmulator(
 
         /**
          * Capability Container v2.0:
-         * - MLe/MLc de 255 bytes.
-         * - Archivo NDEF E104 de 1024 bytes.
-         * - Lectura libre y escritura deshabilitada.
+         * - 255-byte MLe/MLc.
+         * - 1024-byte E104 NDEF file.
+         * - Unrestricted reads and disabled writes.
          */
         private val CAPABILITY_CONTAINER_FILE = byteArrayOf(
             0x00, 0x0F,

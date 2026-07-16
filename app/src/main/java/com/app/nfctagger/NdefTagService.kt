@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.util.Log
 
 /**
- * Servicio HCE que presenta una URL como etiqueta NFC Forum Type 4 de solo lectura.
+ * HCE service that presents a URL as a read-only NFC Forum Type 4 tag.
  */
 class NdefTagService : HostApduService() {
     private lateinit var emulator: NdefType4TagEmulator
@@ -37,7 +37,7 @@ class NdefTagService : HostApduService() {
 
     override fun onDeactivated(reason: Int) {
         emulator.reset()
-        Log.i(TAG, "Comunicación NFC finalizada. reason=$reason")
+        Log.i(TAG, "NFC communication ended. reason=$reason")
     }
 
     private fun refreshEmulatedLink() {
@@ -56,8 +56,8 @@ class NdefTagService : HostApduService() {
 
         Log.i(
             TAG,
-            "Enlace emulado: ${selectedLink.name}, URL=${selectedLink.url}, " +
-                "tamaño=${messageBytes.size} bytes"
+            "Emulated link: ${selectedLink.name}, URL=${selectedLink.url}, " +
+                "size=${messageBytes.size} bytes"
         )
     }
 

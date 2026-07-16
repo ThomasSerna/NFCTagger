@@ -4,17 +4,24 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,9 +43,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var linkStore: SelectedNfcLinkStore
 
     private var sessionStatus by mutableStateOf(
-        NfcSessionStatus(NfcSessionState.NFC_UNAVAILABLE)
+        NfcSessionStatus(NfcSessionState.INACTIVE)
     )
-    private var selectedLink by mutableStateOf(NfcLinkCatalog.default)
+    private var isSharing by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -48,12 +55,11 @@ class MainActivity : ComponentActivity() {
 
         sessionController = NfcSessionController(this)
         linkStore = SelectedNfcLinkStore(this)
-        selectedLink = linkStore.getSelected()
 
         setContent {
             NfcTaggerApp(
                 sessionStatus = sessionStatus,
-                selectedLink = selectedLink,
+                isSharing = isSharing,
                 onSelectLink = ::selectLink
             )
         }
@@ -62,29 +68,39 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        selectedLink = linkStore.getSelected()
-        sessionStatus = sessionController.activate()
+        sessionStatus = NfcSessionStatus(NfcSessionState.INACTIVE)
+        isSharing = false
     }
 
     override fun onPause() {
         sessionController.deactivate()
+        isSharing = false
+        sessionStatus = NfcSessionStatus(NfcSessionState.INACTIVE)
         super.onPause()
     }
 
     private fun selectLink(link: NfcLink) {
         linkStore.select(link)
-        selectedLink = link
+
+        sessionStatus = sessionController.activate()
+        isSharing = sessionStatus.state == NfcSessionState.ACTIVE
     }
 }
 
 @Composable
 private fun NfcTaggerApp(
     sessionStatus: NfcSessionStatus,
-    selectedLink: NfcLink,
+    isSharing: Boolean,
     onSelectLink: (NfcLink) -> Unit
 ) {
     NfcTaggerTheme {
+        if (isSharing) {
+            SharingBlackScreen()
+            return@NfcTaggerTheme
+        }
+
         val title = when (sessionStatus.state) {
+            NfcSessionState.INACTIVE -> stringResource(R.string.status_waiting)
             NfcSessionState.ACTIVE -> stringResource(R.string.status_ready)
             NfcSessionState.NFC_DISABLED -> stringResource(R.string.status_nfc_disabled)
             NfcSessionState.NFC_UNAVAILABLE -> stringResource(R.string.status_nfc_unavailable)
@@ -93,6 +109,7 @@ private fun NfcTaggerApp(
         }
 
         val instructions = when (sessionStatus.state) {
+            NfcSessionState.INACTIVE -> stringResource(R.string.instructions_waiting)
             NfcSessionState.ACTIVE -> stringResource(R.string.instructions_ready)
             NfcSessionState.NFC_DISABLED ->
                 stringResource(R.string.instructions_nfc_disabled)
@@ -107,16 +124,20 @@ private fun NfcTaggerApp(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 22.dp, vertical = 14.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 26.dp, top = 34.dp, end = 26.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
             Text(
                 text = title,
-                color = if (sessionStatus.state == NfcSessionState.ACTIVE) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
+                color = when (sessionStatus.state) {
+                    NfcSessionState.INACTIVE,
+                    NfcSessionState.ACTIVE -> MaterialTheme.colorScheme.primary
+
+                    NfcSessionState.NFC_DISABLED,
+                    NfcSessionState.NFC_UNAVAILABLE,
+                    NfcSessionState.ACTIVATION_FAILED -> MaterialTheme.colorScheme.error
                 },
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center
@@ -137,11 +158,9 @@ private fun NfcTaggerApp(
                 textAlign = TextAlign.Center
             )
 
-            NfcLinkCatalog.options.forEach { link ->
-                val buttonText = if (link.id == selectedLink.id) {
-                    stringResource(R.string.selected_link_format, link.name)
-                } else {
-                    link.name
+            NfcLinkCatalog.options.forEachIndexed { index, link ->
+                if (index > 0) {
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
 
                 Button(
@@ -149,19 +168,20 @@ private fun NfcTaggerApp(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = buttonText,
+                        text = link.name,
                         textAlign = TextAlign.Center
                     )
                 }
             }
-
-            Text(
-                text = selectedLink.url,
-                modifier = Modifier.padding(top = 5.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center
-            )
         }
     }
+}
+
+@Composable
+private fun SharingBlackScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    )
 }

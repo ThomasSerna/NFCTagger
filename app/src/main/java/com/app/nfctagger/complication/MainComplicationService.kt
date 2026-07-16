@@ -11,7 +11,7 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 import com.app.nfctagger.presentation.MainActivity
 
 /**
- * Complication corta que muestra el estado NFC y abre la aplicación al tocarla.
+ * Short complication that shows NFC status and opens the app when tapped.
  */
 class MainComplicationService : SuspendingComplicationDataSourceService() {
 
@@ -20,13 +20,13 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
             return null
         }
 
-        return createComplicationData("NFC", "Etiqueta NFC para YouTube")
+        return createComplicationData("NFC", "NFC link sharing")
     }
 
     override suspend fun onComplicationRequest(
         request: ComplicationRequest
     ): ComplicationData {
-        return createComplicationData("NFC", "Toca para activar NFC Tagger")
+        return createComplicationData("NFC", "Tap to activate NFC Tagger")
     }
 
     private fun createComplicationData(

@@ -7,6 +7,7 @@ import android.nfc.cardemulation.CardEmulation
 import android.util.Log
 
 enum class NfcSessionState {
+    INACTIVE,
     ACTIVE,
     NFC_DISABLED,
     NFC_UNAVAILABLE,
@@ -19,8 +20,8 @@ data class NfcSessionStatus(
 )
 
 /**
- * Registra el AID NDEF y prioriza NFC Tagger únicamente mientras la Activity
- * está en primer plano. Al salir, restaura un AID propietario inactivo.
+ * Registers the NDEF AID and prioritizes NFC Tagger only while the Activity is
+ * in the foreground. It restores an inactive proprietary AID when leaving.
  */
 class NfcSessionController(
     private val activity: Activity
@@ -44,7 +45,7 @@ class NfcSessionController(
         val manager = runCatching {
             CardEmulation.getInstance(adapter)
         }.onFailure { error ->
-            Log.w(TAG, "La API de emulación de tarjeta no está disponible", error)
+            Log.w(TAG, "The card emulation API is unavailable", error)
         }.getOrNull()
             ?: return NfcSessionStatus(NfcSessionState.NFC_UNAVAILABLE)
 
@@ -57,7 +58,7 @@ class NfcSessionController(
                 listOf(NDEF_APPLICATION_AID)
             )
         }.onFailure { error ->
-            Log.w(TAG, "No se pudo registrar el AID NDEF", error)
+            Log.w(TAG, "Could not register the NDEF AID", error)
         }.getOrDefault(false)
 
         if (!aidRegistered) {
@@ -67,7 +68,7 @@ class NfcSessionController(
         preferredServiceEnabled = runCatching {
             manager.setPreferredService(activity, serviceComponent)
         }.onFailure { error ->
-            Log.w(TAG, "No se pudo priorizar el servicio HCE", error)
+            Log.w(TAG, "Could not prioritize the HCE service", error)
         }.getOrDefault(false)
 
         if (!preferredServiceEnabled) {
@@ -88,7 +89,7 @@ class NfcSessionController(
             runCatching {
                 manager.unsetPreferredService(activity)
             }.onFailure { error ->
-                Log.w(TAG, "No se pudo retirar la prioridad HCE", error)
+                Log.w(TAG, "Could not remove HCE service priority", error)
             }
         }
 
@@ -105,7 +106,7 @@ class NfcSessionController(
                 listOf(INACTIVE_APPLICATION_AID)
             )
         }.onFailure { error ->
-            Log.w(TAG, "No se pudo desactivar el AID NDEF", error)
+            Log.w(TAG, "Could not deactivate the NDEF AID", error)
         }
     }
 
@@ -115,7 +116,7 @@ class NfcSessionController(
         const val NDEF_APPLICATION_AID = "D2760000850101"
 
         /**
-         * AID propietario que ningún lector NDEF normal seleccionará.
+         * Proprietary AID that normal NDEF readers will not select.
          */
         const val INACTIVE_APPLICATION_AID = "F04E464354414747"
     }

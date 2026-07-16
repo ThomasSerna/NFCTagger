@@ -1,22 +1,23 @@
 <resources>
     <string name="app_name">NFC Tagger</string>
-    <string name="nfc_service_description">Etiqueta web NFC</string>
-    <string name="nfc_aid_group_description">Enlace NDEF</string>
-    <string name="complication_label">Abrir NFC Tagger</string>
+    <string name="nfc_service_description">NFC web tag</string>
+    <string name="nfc_aid_group_description">NDEF link</string>
+    <string name="complication_label">Open NFC Tagger</string>
     <string name="tile_label">NFC Tagger</string>
 
-    <string name="status_ready">NFC listo</string>
-    <string name="status_nfc_disabled">NFC desactivado</string>
-    <string name="status_nfc_unavailable">NFC no disponible</string>
-    <string name="status_activation_failed">No se pudo activar</string>
+    <string name="status_waiting">Select a link</string>
+    <string name="status_ready">NFC ready</string>
+    <string name="status_nfc_disabled">NFC disabled</string>
+    <string name="status_nfc_unavailable">NFC unavailable</string>
+    <string name="status_activation_failed">Activation failed</string>
 
-    <string name="instructions_ready">Mantén esta pantalla abierta y acerca el teléfono.</string>
-    <string name="instructions_nfc_disabled">Activa NFC en los ajustes del reloj y vuelve a esta pantalla.</string>
-    <string name="instructions_nfc_unavailable">El sistema no permitió acceder al controlador NFC.</string>
-    <string name="instructions_activation_failed">Cierra otras apps NFC, vuelve a abrir NFC Tagger e inténtalo otra vez.</string>
+    <string name="instructions_waiting">Tap an option to start sharing it over NFC on a black screen.</string>
+    <string name="instructions_ready">Keep this screen open and bring the phone close to the watch.</string>
+    <string name="instructions_nfc_disabled">Enable NFC in the watch settings and return to this screen.</string>
+    <string name="instructions_nfc_unavailable">The system could not access the NFC controller.</string>
+    <string name="instructions_activation_failed">Close other NFC apps, reopen NFC Tagger, and try again.</string>
 
-    <string name="select_link">Enlace que enviará el reloj</string>
-    <string name="selected_link_format">✓ %1$s</string>
+    <string name="select_link">Link shared by the watch</string>
 
-    <string name="tile_open_app">Abre NFC Tagger\npara activar</string>
+    <string name="tile_open_app">Open NFC Tagger\nto activate</string>
 </resources>

@@ -1,7 +1,7 @@
 # NFC Tagger for Wear OS
 
 A proof of concept that allows a Wear OS watch to emulate a read-only NFC Forum
-Type 4 tag. For now, the NDEF content points to YouTube.
+Type 4 tag containing a URL selected in the app.
 
 ## Behavior
 
@@ -13,6 +13,9 @@ Type 4 tag. For now, the NDEF content points to YouTube.
 - The screen remains on during the test.
 - The selected link is stored in preferences, and the service reads it before
   responding to an NFC transaction.
+- NFC is activated after the user selects a link. The selection interface is
+  then replaced by a completely black screen while the HCE session remains
+  active.
 
 Android recommends calling `setPreferredService()` in `onResume()` and removing
 the preference in `onPause()`. This project also changes the AID dynamically so
@@ -70,7 +73,8 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 1. Enable NFC on both the watch and the reader phone.
 2. Open NFC Tagger on the watch.
-3. Select YouTube and keep the app screen open.
+3. Select YouTube. The watch screen will turn completely black while NFC
+   sharing remains active.
 4. Unlock the phone.
 5. Bring the phone's NFC area close to the watch screen or case.
 6. The phone should open the YouTube link without the watch asking which HCE
