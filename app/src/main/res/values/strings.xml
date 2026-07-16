@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">NFC Tagger</string>
+    <string name="nfc_service_description">Etiqueta web NFC</string>
+    <string name="nfc_aid_group_description">Enlace NDEF</string>
+    <string name="complication_label">Abrir NFC Tagger</string>
+    <string name="tile_label">NFC Tagger</string>
+
+    <string name="status_ready">NFC listo</string>
+    <string name="status_nfc_disabled">NFC desactivado</string>
+    <string name="status_nfc_unavailable">NFC no disponible</string>
+    <string name="status_activation_failed">No se pudo activar</string>
+
+    <string name="instructions_ready">Mantén esta pantalla abierta y acerca el teléfono.</string>
+    <string name="instructions_nfc_disabled">Activa NFC en los ajustes del reloj y vuelve a esta pantalla.</string>
+    <string name="instructions_nfc_unavailable">El sistema no permitió acceder al controlador NFC.</string>
+    <string name="instructions_activation_failed">Cierra otras apps NFC, vuelve a abrir NFC Tagger e inténtalo otra vez.</string>
+
+    <string name="select_link">Enlace que enviará el reloj</string>
+    <string name="selected_link_format">✓ %1$s</string>
+
+    <string name="tile_open_app">Abre NFC Tagger\npara activar</string>
+</resources>
