@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">NFC Tagger</string>
+    <string name="nfc_service_description">NFC web tag</string>
+    <string name="nfc_aid_group_description">NDEF link</string>
+    <string name="complication_label">Open NFC Tagger</string>
+    <string name="tile_label">NFC Tagger</string>
+
+    <string name="status_empty">No content</string>
+    <string name="status_waiting">Select content</string>
+    <string name="status_ready">NFC ready</string>
+    <string name="status_nfc_disabled">NFC disabled</string>
+    <string name="status_nfc_unavailable">NFC unavailable</string>
+    <string name="status_activation_failed">Activation failed</string>
+
+    <string name="instructions_empty">Add content from the phone app and wait for it to sync.</string>
+    <string name="instructions_waiting">Tap an option to share it over NFC with a black screen.</string>
+    <string name="instructions_ready">Keep this screen open and bring the reader close to the watch.</string>
+    <string name="instructions_nfc_disabled">Enable NFC in the watch settings and return to this screen.</string>
+    <string name="instructions_nfc_unavailable">The system could not access the NFC controller.</string>
+    <string name="instructions_activation_failed">Close other NFC apps, reopen NFC Tagger, and try again.</string>
+
+    <string name="select_content">Content shared by the watch</string>
+    <string name="type_link">Link</string>
+    <string name="type_text">Text</string>
+
+    <string name="tile_open_app">Open NFC Tagger\nto activate</string>
+</resources>

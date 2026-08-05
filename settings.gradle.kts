@@ -23,4 +23,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NfcTagger"
-include(":app")
+include(":mobile")
+include(":shared")
+include(":wear")

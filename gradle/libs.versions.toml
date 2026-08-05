@@ -1,8 +1,10 @@
 [versions]
 agp = "9.3.0"
-playServicesWearable = "18.0.0"
+playServicesWearable = "20.0.1"
 kotlin = "2.2.10"
 composeBom = "2025.12.00"
+dataStore = "1.2.1"
+lifecycle = "2.9.4"
 composeMaterial3 = "1.5.6"
 composeFoundation = "1.5.6"
 composeUiTooling = "1.5.6"
@@ -21,6 +23,10 @@ junit = "4.13.2"
 
 [libraries]
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
+datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "dataStore" }
+foundation-mobile = { group = "androidx.compose.foundation", name = "foundation" }
+material3-mobile = { group = "androidx.compose.material3", name = "material3" }
+lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 ui = { group = "androidx.compose.ui", name = "ui" }
 ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
@@ -46,4 +52,5 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -1,90 +1,102 @@
-# NFC Tagger for Wear OS
+# NFC Tagger for Android and Wear OS
 
-A proof of concept that allows a Wear OS watch to emulate a read-only NFC Forum
-Type 4 tag containing a URL selected in the app.
+NFC Tagger lets you manage links and text on an Android phone, synchronize
+them with a Wear OS watch, and choose on the watch which item is exposed as a
+read-only NFC Forum Type 4 tag.
+
+## Project Structure
+
+- `mobile`: Android app used to create, edit, delete, and reorder the catalog.
+- `wear`: Wear OS app that keeps a local copy, lets the user select an item,
+  and shares it through HCE.
+- `shared`: data contract, encoding, and validation used by both APKs.
+
+`mobile` and `wear` use the same application ID (`com.app.nfctagger`). They
+must also be signed with the same key so Google Play Services allows them to
+communicate through the Wearable Data Layer. When both modules are built on
+the same machine, the debug APKs automatically use the same debug key.
 
 ## Behavior
 
-- The NDEF AID is registered only while the main screen is open.
-- NFC Tagger is set as the preferred HCE service during that time to prevent
-  Wear OS from displaying the app picker.
-- When the app is closed, a proprietary inactive AID is restored. Normal NDEF
-  readers will not select this AID.
-- The screen remains on during the test.
-- The selected link is stored in preferences, and the service reads it before
-  responding to an NFC transaction.
-- NFC is activated after the user selects a link. The selection interface is
-  then replaced by a completely black screen while the HCE session remains
-  active.
+1. The mobile app starts with an empty catalog.
+2. Each item has a display name, a type (`Link` or `Text`), and a value.
+3. Saving writes the catalog to DataStore first and then publishes it as an
+   urgent `DataItem` at `/nfc/catalog`.
+4. If the devices are disconnected, Data Layer buffers the change and
+   delivers it when they reconnect.
+5. The watch validates and stores a local copy. The latest copy continues to
+   work when the phone is unavailable.
+6. Selecting an item on the watch temporarily activates the NDEF AID and
+   replaces the interface with a black screen during the NFC session.
 
-Android recommends calling `setPreferredService()` in `onResume()` and removing
-the preference in `onPause()`. This project also changes the AID dynamically so
-that NFC Tagger does not compete for the NDEF AID while the app is closed.
+Links are encoded as NDEF URI records and must include a scheme such as
+`https://`, `tel:`, or `mailto:`. Plain text is encoded as an NDEF Text record.
+Each message must fit within the 1,022 bytes available in the emulated tag,
+and the complete catalog cannot exceed 100 KB.
 
-## Adding More Links
-
-Edit:
-
-`app/src/main/java/com/app/nfctagger/NfcLinkCatalog.kt`
-
-Add entries to `NfcLinkCatalog.options`:
-
-```kotlin
-val options = listOf(
-    NfcLink(
-        id = "youtube",
-        name = "YouTube",
-        url = "https://www.youtube.com/"
-    ),
-    NfcLink(
-        id = "my_website",
-        name = "My website",
-        url = "https://example.com/"
-    )
-)
-```
-
-The interface automatically creates one button for each entry. The user opens
-the app, selects an option, and that link is sent to the phone through NDEF.
-
-## Building
+## Build and Test
 
 On Windows:
 
 ```powershell
-.\gradlew.bat clean testDebugUnitTest assembleDebug lintDebug
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
 ```
 
-The debug APK is generated at:
+Generated APKs:
 
-`app/build/outputs/apk/debug/app-debug.apk`
+```text
+mobile/build/outputs/apk/debug/mobile-debug.apk
+wear/build/outputs/apk/debug/wear-debug.apk
+```
 
-## Installing on a Galaxy Watch
+## Install with ADB
 
-Enable developer options and wireless debugging on the watch. Then connect
-through ADB and run:
+List connected devices first:
 
 ```powershell
-adb connect WATCH_IP_ADDRESS:PORT
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb devices
 ```
+
+Install each APK on its intended device:
+
+```powershell
+adb -s PHONE_SERIAL install -r mobile\build\outputs\apk\debug\mobile-debug.apk
+adb -s WATCH_SERIAL install -r wear\build\outputs\apk\debug\wear-debug.apk
+```
+
+For a Galaxy Watch using wireless debugging, pair or connect ADB using the IP
+address and port shown on the watch before running the second command.
 
 ## Physical Test
 
-1. Enable NFC on both the watch and the reader phone.
-2. Open NFC Tagger on the watch.
-3. Select YouTube. The watch screen will turn completely black while NFC
-   sharing remains active.
-4. Unlock the phone.
-5. Bring the phone's NFC area close to the watch screen or case.
-6. The phone should open the YouTube link without the watch asking which HCE
-   service it should use.
+1. Open NFC Tagger on the phone and create one link and one text item.
+2. Open NFC Tagger on the watch and confirm that both items appear in the same
+   order.
+3. Select an item; the watch screen turns black.
+4. Bring an NFC phone or reader close to the watch and verify the content.
+5. Edit the same item on the phone and read it again. It must return the new
+   value even though its ID did not change.
+6. Temporarily disconnect the phone and confirm that the last synchronized
+   catalog still works on the watch.
+7. Delete the selected item. The watch must end the NFC session and return to
+   the catalog or its empty state.
 
-This test requires real hardware. The Wear OS emulator cannot reproduce an NFC
-transaction between devices.
+The NFC transaction requires physical hardware. A Wear OS emulator can test
+the interface and Data Layer, but it cannot fully reproduce an NFC transaction
+between devices.
 
-## Technical Scope
+## Sync Troubleshooting
 
-The app emulates an NDEF Type 4 tag through HCE. It cannot emulate the UID or
-behavior of Type 2 chips such as NTAG or MIFARE Ultralight. The operating system
-or device manufacturer may also apply additional card-emulation restrictions.
+- Confirm that the phone runs Android and that the watch is paired through the
+  official Wear OS or Galaxy Wearable app.
+- Confirm that both APKs use the same application ID and signing certificate.
+- Keep Google Play Services updated on both devices.
+- If the mobile app reports that synchronization is pending, the local change
+  remains saved. Reopen the app or make another edit to retry.
+- Open the watch app to force a query for the latest `DataItem`.
+
+## NFC Technical Scope
+
+The app emulates the ISO-DEP/NDEF portion of an NFC Forum Type 4 tag. It cannot
+emulate the UID or behavior of Type 2 chips such as NTAG or MIFARE Ultralight.
+The watch manufacturer can also impose additional HCE restrictions.
