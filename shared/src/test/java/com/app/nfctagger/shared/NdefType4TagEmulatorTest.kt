@@ -1,4 +1,4 @@
-package com.app.nfctagger
+package com.app.nfctagger.shared
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
@@ -57,6 +57,34 @@ class NdefType4TagEmulatorTest {
             byteArrayOf(0x00, 0xB0.toByte(), 0x00, 0x02, ndefMessage.size.toByte())
         )
         assertArrayEquals(ndefMessage + STATUS_OK, payload)
+    }
+
+    @Test
+    fun ndefFileCanBeReadInMultipleChunks() {
+        val emulator = NdefType4TagEmulator(ndefMessage)
+        val completeFile = byteArrayOf(0x00, ndefMessage.size.toByte()) + ndefMessage
+
+        assertArrayEquals(STATUS_OK, emulator.process(SELECT_NDEF_APPLICATION))
+        assertArrayEquals(STATUS_OK, emulator.process(SELECT_NDEF_FILE))
+
+        val firstChunk = emulator.process(
+            byteArrayOf(0x00, 0xB0.toByte(), 0x00, 0x00, 0x03)
+        )
+        val secondChunk = emulator.process(
+            byteArrayOf(
+                0x00,
+                0xB0.toByte(),
+                0x00,
+                0x03,
+                (completeFile.size - 3).toByte()
+            )
+        )
+
+        assertArrayEquals(completeFile.copyOfRange(0, 3) + STATUS_OK, firstChunk)
+        assertArrayEquals(
+            completeFile.copyOfRange(3, completeFile.size) + STATUS_OK,
+            secondChunk
+        )
     }
 
     @Test

@@ -1,11 +1,11 @@
-package com.app.nfctagger
+package com.app.nfctagger.shared
 
 /**
  * Implements the ISO-DEP/NDEF portion of a read-only NFC Forum Type 4 tag.
  *
  * This class does not depend on Android, allowing its APDU sequence to be tested on the JVM.
  */
-internal class NdefType4TagEmulator(
+class NdefType4TagEmulator(
     ndefMessage: ByteArray
 ) {
     private enum class SelectedFile {

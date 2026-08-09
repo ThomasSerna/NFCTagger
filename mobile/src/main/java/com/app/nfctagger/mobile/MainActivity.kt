@@ -1,7 +1,9 @@
 package com.app.nfctagger.mobile
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,22 +50,69 @@ import com.app.nfctagger.shared.NfcContentType
 import com.app.nfctagger.shared.NfcNdefEncoder
 
 class MainActivity : ComponentActivity() {
+    private lateinit var sessionController: MobileNfcSessionController
+    private var emittingContent by mutableStateOf<NfcContent?>(null)
+    private var emissionStatus by mutableStateOf(
+        MobileNfcSessionStatus(MobileNfcSessionState.INACTIVE)
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val viewModel = ViewModelProvider(this)[MobileCatalogViewModel::class.java]
+        sessionController = MobileNfcSessionController(this)
+        sessionController.deactivate()
 
         setContent {
             MaterialTheme {
                 val state by viewModel.uiState.collectAsState()
-                CatalogScreen(
-                    state = state,
-                    onAdd = viewModel::add,
-                    onUpdate = viewModel::update,
-                    onDelete = viewModel::delete,
-                    onMove = viewModel::move
-                )
+                BackHandler(enabled = emittingContent != null) {
+                    stopEmission()
+                }
+
+                val selectedContent = emittingContent
+                if (selectedContent == null) {
+                    CatalogScreen(
+                        state = state,
+                        onAdd = viewModel::add,
+                        onUpdate = viewModel::update,
+                        onDelete = viewModel::delete,
+                        onMove = viewModel::move,
+                        onEmit = ::startEmission
+                    )
+                } else {
+                    EmissionScreen(
+                        content = selectedContent,
+                        status = emissionStatus,
+                        onRetry = { startEmission(selectedContent) },
+                        onStop = ::stopEmission
+                    )
+                }
             }
         }
+    }
+
+    override fun onPause() {
+        stopEmission()
+        super.onPause()
+    }
+
+    private fun startEmission(content: NfcContent) {
+        emittingContent = content
+        emissionStatus = sessionController.activate(content)
+        if (emissionStatus.state == MobileNfcSessionState.ACTIVE) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun stopEmission() {
+        if (::sessionController.isInitialized) {
+            sessionController.deactivate()
+        }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        emittingContent = null
+        emissionStatus = MobileNfcSessionStatus(MobileNfcSessionState.INACTIVE)
     }
 }
 
@@ -74,7 +123,8 @@ private fun CatalogScreen(
     onAdd: (String, NfcContentType, String) -> Unit,
     onUpdate: (String, String, NfcContentType, String) -> Unit,
     onDelete: (String) -> Unit,
-    onMove: (Int, Int) -> Unit
+    onMove: (Int, Int) -> Unit,
+    onEmit: (NfcContent) -> Unit
 ) {
     var editing by remember { mutableStateOf<NfcContent?>(null) }
     var showNewEditor by remember { mutableStateOf(false) }
@@ -150,6 +200,7 @@ private fun CatalogScreen(
                         canMoveDown = index < state.catalog.items.lastIndex,
                         onMoveUp = { onMove(index, index - 1) },
                         onMoveDown = { onMove(index, index + 1) },
+                        onEmit = { onEmit(item) },
                         onEdit = { editing = item },
                         onDelete = { deleting = item }
                     )
@@ -211,6 +262,7 @@ private fun CatalogItemCard(
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
+    onEmit: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -256,9 +308,137 @@ private fun CatalogItemCard(
                 TextButton(onClick = onMoveUp, enabled = canMoveUp) { Text("↑") }
                 TextButton(onClick = onMoveDown, enabled = canMoveDown) { Text("↓") }
                 Spacer(Modifier.weight(1f))
+                Button(onClick = onEmit) { Text("Emit") }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
                 TextButton(onClick = onEdit) { Text("Edit") }
                 TextButton(onClick = onDelete) { Text("Delete") }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EmissionScreen(
+    content: NfcContent,
+    status: MobileNfcSessionStatus,
+    onRetry: () -> Unit,
+    onStop: () -> Unit
+) {
+    val isActive = status.state == MobileNfcSessionState.ACTIVE
+    val title = when (status.state) {
+        MobileNfcSessionState.ACTIVE -> "NFC ready"
+        MobileNfcSessionState.NFC_DISABLED -> "NFC is turned off"
+        MobileNfcSessionState.NFC_UNAVAILABLE -> "NFC emission unavailable"
+        MobileNfcSessionState.ACTIVATION_FAILED -> "Could not start NFC emission"
+        MobileNfcSessionState.INACTIVE -> "NFC emission inactive"
+    }
+    val instructions = when (status.state) {
+        MobileNfcSessionState.ACTIVE ->
+            "Keep this screen open and bring the NFC reader close to this phone."
+        MobileNfcSessionState.NFC_DISABLED ->
+            "Turn on NFC in the phone settings, then try again."
+        MobileNfcSessionState.NFC_UNAVAILABLE ->
+            "This phone does not provide the NFC card emulation required for this feature."
+        MobileNfcSessionState.ACTIVATION_FAILED ->
+            "Close other NFC apps and try again."
+        MobileNfcSessionState.INACTIVE ->
+            "Try again to start sharing this content."
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(title = { Text("Emit NFC tag") })
+        },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isActive) {
+                        Button(
+                            onClick = onStop,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Stop emitting")
+                        }
+                    } else {
+                        Button(
+                            onClick = onRetry,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Try again")
+                        }
+                        OutlinedButton(
+                            onClick = onStop,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Back to catalog")
+                        }
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = title,
+                color = if (isActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = instructions,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = content.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (content.type == NfcContentType.URI) "LINK" else "TEXT",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    HorizontalDivider()
+                    Text(text = content.value)
+                }
+            }
+            Text(
+                text = "Emission stops automatically when you leave this screen or lock the phone.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }

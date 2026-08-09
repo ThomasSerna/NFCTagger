@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import com.app.nfctagger.shared.NfcContent
 import com.app.nfctagger.shared.NfcNdefEncoder
+import com.app.nfctagger.shared.NdefType4TagEmulator
 
 internal data class EmulatedContentKey(
     val revision: Long,

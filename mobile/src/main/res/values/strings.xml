@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">NFC Tagger</string>
+    <string name="nfc_service_description">NFC Tagger phone emission</string>
+    <string name="nfc_aid_group_description">Temporary NDEF tag</string>
 </resources>
